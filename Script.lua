@@ -17,9 +17,10 @@ local Config = {
     NoLag = false,
     Aimbot = false,
     AimbotCircle = true,
-    AimbotFOV = 120,
-    AimbotSmooth = 0.2,
-    AimbotDelay = 0.1,
+    AimbotFOV = 80,        -- было 120
+    AimbotSmooth = 0.5,    -- было 0.2
+    AimbotDelay = 0.01,    -- было 0.1
+    AimbotMaxDist = 150,   -- новое
 }
 
 local teamColorCache = {}
@@ -636,25 +637,30 @@ RunService.RenderStepped:Connect(function(deltaTime)
                             local head = player.Character.Head
                             local targetPos = head.Position
                             
-                            local screenPos, onScreen = Camera:WorldToViewportPoint(targetPos)
-                            
-                            if onScreen then
-                                local rayOrigin = Camera.CFrame.Position
-                                local rayDirection = (targetPos - rayOrigin)
-                                local raycastParams = RaycastParams.new()
-                                raycastParams.FilterDescendantsInstances = {LocalPlayer.Character, player.Character}
-                                raycastParams.FilterType = Enum.RaycastFilterType.Exclude
+                            -- проверка дистанции
+                            local distToTarget = (head.Position - myHead.Position).Magnitude
+                            if distToTarget <= Config.AimbotMaxDist then
+                                local screenPos, onScreen = Camera:WorldToViewportPoint(targetPos)
                                 
-                                local rayResult = workspace:Raycast(rayOrigin, rayDirection, raycastParams)
-                                
-                                if not rayResult or rayResult.Distance >= rayDirection.Magnitude then
-                                    local screenCenter = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
-                                    local mousePos = Vector2.new(screenPos.X, screenPos.Y)
-                                    local distanceToCenter = (mousePos - screenCenter).Magnitude
+                                if onScreen then
+                                    local rayOrigin = Camera.CFrame.Position
+                                    local rayDirection = (targetPos - rayOrigin)
+                                    local raycastParams = RaycastParams.new()
+                                    raycastParams.FilterDescendantsInstances = {LocalPlayer.Character, player.Character}
+                                    raycastParams.FilterType = Enum.RaycastFilterType.Exclude
                                     
-                                    if distanceToCenter < shortestDistance then
-                                        shortestDistance = distanceToCenter
-                                        closestEnemy = head
+                                    local rayResult = workspace:Raycast(rayOrigin, rayDirection, raycastParams)
+                                    
+                                    -- исправленный рейкаст: стена блокирует цель
+                                    if not rayResult or rayResult.Distance >= rayDirection.Magnitude - 1 then
+                                        local screenCenter = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
+                                        local mousePos = Vector2.new(screenPos.X, screenPos.Y)
+                                        local distanceToCenter = (mousePos - screenCenter).Magnitude
+                                        
+                                        if distanceToCenter < shortestDistance then
+                                            shortestDistance = distanceToCenter
+                                            closestEnemy = head
+                                        end
                                     end
                                 end
                             end
